@@ -4,14 +4,14 @@
 
 ## Decision
 
-Rust, four small crates, everything else written in-house. No C or C++ dependencies, no GPU code, no UI toolkit.
+Rust, four small crates, everything else written in-house. 
 
 | Need | Crate | Why |
 |---|---|---|
 | Window and keyboard | `winit` | Reports physical key position, press, release, and a repeat flag. |
 | Pixels to the window | `softbuffer` | Hands over a plain pixel buffer. Nothing else. |
 | Audio output | `cpal` | A callback that asks for samples. Nothing else. |
-| Text | `fontdue` | Turns a letter into a small greyscale image. |
+| Text | `fontdue` | Turns a letter into a small grayscale image. |
 
 ## Written in-house
 
@@ -23,7 +23,7 @@ Rust, four small crates, everything else written in-house. No C or C++ dependenc
 | Mixer | Adds up the sounding notes inside the audio callback. |
 | WAV reader | Reads 16-bit recordings only. |
 | Piece format | Plain text, read line by line. |
-| Game logic | Finger positions, hit and miss, modes. Runs with no window and no sound, so it can be tested alone. |
+| Game logic | Finger positions, hit-and-miss, modes. Runs with no window and no sound, so it can be tested alone. |
 
 ## Two threads
 
@@ -77,5 +77,5 @@ Build and play on macOS first. All four crates also support Windows and Linux; p
 
 ## Still open
 
-- Application licence.
+- Application license.
 - Which font.

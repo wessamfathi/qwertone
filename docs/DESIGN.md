@@ -10,14 +10,13 @@ The goal of v1 is to play it and find out whether it teaches anything or is just
 
 ## Core mechanic: one key per finger
 
-Each finger has one key. The piece's fingering says which finger plays each note.
+Each finger has one key. The piece's fingering says which finger plays each note. The user can change which row they want to use and which two keys their thumbs utilize. Example:
 
 | Finger | 5 pinky | 4 ring | 3 middle | 2 index | 1 thumb |
 |---|---|---|---|---|---|
-| Left hand | Q | W | E | R | V |
-| Right hand | P | O | I | U | N |
+| Left hand | Q | W | E | R | C |
+| Right hand | P | O | I | U | M |
 
-These keys are a starting guess, to be tested on a real keyboard. Keys are matched by physical position, not by the letter printed on them.
 
 Rules:
 
@@ -37,11 +36,11 @@ Three things, nothing else:
 2. **Piano.** Sits under the hit line. Only the keys the piece uses carry a note name.
 3. **Hands.** Two schematic, see-through hands drawn over the piano. Each finger rests on its key and glides to its next one. The finger due next shows a numbered badge.
 
-## Colour
+## Color
 
-Colour means finger, everywhere. Pitch is shown by position and note name only.
+Color means finger, everywhere. Pitch is shown by position and note name only.
 
-| Finger | Colour | Hex |
+| Finger | Color | Hex  |
 |---|---|---|
 | 1 thumb | green | `#009E73` |
 | 2 index | orange | `#E69F00` |
@@ -49,13 +48,13 @@ Colour means finger, everywhere. Pitch is shown by position and note name only.
 | 4 ring | pink | `#CC79A7` |
 | 5 pinky | vermilion | `#D55E00` |
 
-- A bar has the colour of its finger, and the drawn finger has the same colour.
-- Every bar also prints its finger number, so colour never carries meaning alone.
+- A bar has the color of its finger, and the drawn finger has the same color.
+- Every bar also prints its finger number, so color never carries meaning alone.
 - Right-hand bars are solid. Left-hand bars have a dark outline.
-- A hit makes the bar glow. A miss turns it grey with a cross. No red or green verdict colours.
+- A hit makes the bar glow. A miss turns it gray with a cross. No red or green verdict colors.
 - Background is off-white `#FAFAF7`, the hit line is charcoal `#333333`, and piano keys are ivory and near-black.
 
-The palette is the Okabe-Ito set, chosen to stay distinguishable for colour-blind players.
+The palette is the Okabe-Ito set, chosen to stay distinguishable for color-blind players.
 
 ## Modes
 
