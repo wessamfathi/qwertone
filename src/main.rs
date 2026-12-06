@@ -5,37 +5,38 @@ enum Hand {
 }
 
 #[derive(Debug, PartialEq)]
-struct MusicLine {
+struct Note {
     beat: f64,
     length: f64,
-    note: String,
+    pitch: String,
     hand: Hand,
     finger: u8,
 }
 
-fn parse(line: &str) -> MusicLine {
-    let mut input = line.to_string();
-    input = input.trim().to_string();
-    assert!(!input.is_empty());
+fn parse(line: &str) -> Result<Note, String> {
+    let mut split = line.split_whitespace();
 
-    let mut split = input.split_whitespace();
-
-    let beat = split.next().unwrap().parse().unwrap();
-    let length = split.next().unwrap().parse().unwrap();
-    let note = split.next().unwrap().parse().unwrap();
-    let hand = match split.next().unwrap() {
+    let beat = split.next().ok_or("Missing beat")?.parse().ok().ok_or("Invalid beat")?;
+    let length = split.next().ok_or("Missing length")?.parse().ok().ok_or("Invalid length")?;
+    let pitch = split.next().ok_or("Missing pitch")?.to_string();
+    let hand = match split.next().ok_or("Missing hand")? {
         "L" => Hand::Left,
-        _ => Hand::Right,
+        "R" => Hand::Right,
+        _ => return Err("Wrong hand!".to_string()),
     };
-    let finger = split.next().unwrap().parse().unwrap();
+    let finger = split.next().ok_or("Missing finger")?.parse().ok().ok_or("Invalid finger")?;
 
-    MusicLine {
+    if split.next().is_some() {
+        return Err("Too many inputs".to_string());
+    }
+
+    Ok(Note {
         beat,
         length,
-        note,
+        pitch,
         hand,
         finger,
-    }
+    })
 }
 
 fn main() {
@@ -49,56 +50,56 @@ mod tests {
     #[test]
     fn parse_line_full() {
         let result = parse("0 1 E4 R 3");
-        let expected = MusicLine {
+        let expected = Note {
             beat: 0.0,
             length: 1.0,
-            note: "E4".to_string(),
+            pitch: "E4".to_string(),
             hand: Hand::Right,
             finger: 3,
         };
 
-        assert_eq!(result, expected);
+        assert_eq!(result, Ok(expected));
     }
 
     #[test]
     fn parse_line_two() {
         let result = parse("8 4 C3 L 5");
-        let expected = MusicLine {
+        let expected = Note {
             beat: 8.0,
             length: 4.0,
-            note: "C3".to_string(),
+            pitch: "C3".to_string(),
             hand: Hand::Left,
             finger: 5,
         };
 
-        assert_eq!(result, expected);
+        assert_eq!(result, Ok(expected));
     }
 
     #[test]
     fn parse_two_digit_beat() {
         let result = parse("12 2 C4 R 1");
-        let expected = MusicLine {
+        let expected = Note {
             beat: 12.0,
             length: 2.0,
-            note: "C4".to_string(),
+            pitch: "C4".to_string(),
             hand: Hand::Right,
             finger: 1,
         };
 
-        assert_eq!(result, expected);
+        assert_eq!(result, Ok(expected));
     }
 
     #[test]
     fn parse_fractions() {
         let result = parse("2.5 0.5 D4 R 2");
-        let expected = MusicLine {
+        let expected = Note {
             beat: 2.5,
             length: 0.5,
-            note: "D4".to_string(),
+            pitch: "D4".to_string(),
             hand: Hand::Right,
             finger: 2,
         };
 
-        assert_eq!(result, expected);
+        assert_eq!(result, Ok(expected));
     }
 }
