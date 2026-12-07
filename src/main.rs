@@ -39,7 +39,9 @@ enum Accidental {
 }
 
 fn parse_pitch(input: &str) -> Option<Pitch> {
-    let letter = match input.chars().nth(0).ok_or("Missing pitch letter").ok()? {
+    let mut it = input.chars();
+
+    let letter = match it.next()? {
         'A' => Letter::A,
         'B' => Letter::B,
         'C' => Letter::C,
@@ -50,36 +52,27 @@ fn parse_pitch(input: &str) -> Option<Pitch> {
         _ => return None,
     };
 
-    let mut octave = 0;
-    let mut octave_set = false;
+    let c = it.next();
 
-    let accidental = match input
-        .chars()
-        .nth(1)
-        .ok_or("Missing pitch accidental")
-        .ok()?
-    {
-        '#' => Accidental::Sharp,
-        'b' => Accidental::Flat,
-        '0'..='8' => {
-            octave_set = true;
-            octave = input.chars().nth(1).unwrap().to_digit(10)?;
-            Accidental::Natural
-        }
-        _ => return None,
+    let (accidental, octave) = match c? {
+        '#' => (Accidental::Sharp, it.next()),
+        'b' => (Accidental::Flat, it.next()),
+        _ => (Accidental::Natural, c),
     };
 
-    if octave_set == false {
-        octave = match input.chars().nth(2).ok_or("Missing octave").ok()? {
-            '0'..'8' => input.chars().nth(2).unwrap().to_digit(10)?,
-            _ => return None,
-        };
+    let octave = octave?;
+    if !('0'..='8').contains(&octave) {
+        return None;
+    }
+
+    if it.next().is_some() {
+        return None;
     }
 
     Some(Pitch {
         letter,
         accidental,
-        octave: octave as u8,
+        octave: octave as u8 - b'0',
     })
 }
 
@@ -118,7 +111,7 @@ fn parse(line: &str) -> Result<Note, String> {
         .parse()
         .ok()
         .ok_or("Invalid finger")?;
-    if finger > 5 || finger < 1 {
+    if !(1..=5).contains(&finger) {
         return Err("Invalid finger, should be between 1-5".to_string());
     }
 
@@ -277,9 +270,17 @@ mod tests {
         assert_all_rejected(&[
             "0 1 H4 R 3",
             "0 1 E R 3",
+            "0 1 E44 R 3",
+            "0 1 E4x R 3",
+            "0 1 E#4# R 3",
             "0 1 4E R 3",
             "0 1 E##4 R 3",
             "0 1 e4 R 3",
+            "0 1 E# R 3",
+            "0 1 Eb R 3",
+            "0 1 E#! R 3",
+            "0 1 E#x R 3",
+            "0 1 E#9 R 3",
         ]);
     }
 
