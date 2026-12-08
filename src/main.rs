@@ -145,7 +145,7 @@ fn parse_lines(input: &str) -> Result<Vec<Note>, Vec<LineError>> {
             match parse_note(line) {
                 Ok(note) => notes.push(note),
                 Err(error) => errors.push(LineError {
-                    line: i,
+                    line: i + 1,
                     message: error,
                 }),
             }
