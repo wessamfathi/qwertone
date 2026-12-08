@@ -375,10 +375,19 @@ mod tests {
 
     #[test]
     fn reject_bad_line() {
-        if let Err(error) = parse_lines("0 1 C8 R 5\n1 2 A#4 L 4\nA2") {
-            assert_eq!(error[0].line, 3);
-        } else {
-            assert!(false, "Should be rejected at line 3");
-        }
+        assert_eq!(
+            parse_lines("\n0 1 C8 R 5\n1 2 A#4 L 4\nA2").unwrap_err()[0].line,
+            4
+        );
+    }
+
+    #[test]
+    fn reject_two_lines() {
+        assert_eq!(
+            parse_lines("\n0 1 C8 R 5\n1 2 A#S4 L 4\nA2")
+                .unwrap_err()
+                .len(),
+            2
+        );
     }
 }
