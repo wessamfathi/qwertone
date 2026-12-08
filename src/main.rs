@@ -1,5 +1,3 @@
-use std::{fs::File, io::Read};
-
 #[derive(Debug, PartialEq)]
 enum Hand {
     Right,
@@ -159,22 +157,27 @@ fn parse_lines(input: &str) -> Result<Vec<Note>, Vec<LineError>> {
     }
 }
 
-const TEST_PATH: &str = "tests/notes.txt";
+fn main() {
+    let lines = include_str!("../pieces/notes.txt");
 
-fn main() -> std::io::Result<()> {
-    let mut file = File::open(TEST_PATH)?;
-    let mut lines = String::new();
-    file.read_to_string(&mut lines)?;
+    let result = parse_lines(lines);
 
-    let result = parse_lines(&lines);
-
-    if let Ok(notes) = result {
-        println!("Successfully parsed {} lines", notes.len())
-    } else if let Err(errors) = result {
-        println!("Failed due to {} line(s) with errors", errors.len());
-    }
-
-    Ok(())
+    match result {
+        Ok(notes) => println!("Successfully parsed {} lines", notes.len()),
+        Err(errors) => {
+            println!("Failed due to {} line(s) with errors", errors.len());
+            for (i, e) in errors.iter().enumerate() {
+                println!(
+                    "Failed due to error {}/{} at line: {} with error: {}",
+                    i + 1,
+                    errors.len(),
+                    e.line,
+                    e.message
+                );
+            }
+            std::process::exit(1);
+        }
+    };
 }
 
 #[cfg(test)]
