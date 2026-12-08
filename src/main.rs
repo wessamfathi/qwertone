@@ -140,8 +140,7 @@ fn parse_lines(input: &str) -> Result<Vec<Note>, Vec<LineError>> {
     let mut errors = Vec::new();
     let mut notes = Vec::with_capacity(input.lines().count());
 
-    let mut i = 1;
-    for line in input.lines() {
+    for (i, line) in input.lines().enumerate() {
         if !line.trim().is_empty() {
             match parse_note(line) {
                 Ok(note) => notes.push(note),
@@ -151,7 +150,6 @@ fn parse_lines(input: &str) -> Result<Vec<Note>, Vec<LineError>> {
                 }),
             }
         }
-        i += 1;
     }
 
     if !errors.is_empty() {
