@@ -336,4 +336,35 @@ mod tests {
             "0 1 E4 R -1",
         ]);
     }
+
+    #[test]
+    fn parse_two_lines() {
+        let result = parse_lines("0 1 C8 R 5\n1 2 A#4 L 4");
+        let expected = vec![
+            make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5),
+            make_note(1.0, 2.0, Letter::A, Accidental::Sharp, 4, Hand::Left, 4),
+        ];
+
+        assert_eq!(result, Ok(expected));
+    }
+
+    #[test]
+    fn parse_skips_empty_line() {
+        let result = parse_lines("0 1 C8 R 5\n\n1 2 A#4 L 4");
+        let expected = vec![
+            make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5),
+            make_note(1.0, 2.0, Letter::A, Accidental::Sharp, 4, Hand::Left, 4),
+        ];
+
+        assert_eq!(result, Ok(expected));
+    }
+
+    #[test]
+    fn reject_bad_line() {
+        if let Err(error) = parse_lines("0 1 C8 R 5\n1 2 A#4 L 4\nA2") {
+            assert_eq!(error[0].line, 3);
+        } else {
+            assert!(false, "Should be rejected at line 3");
+        }
+    }
 }
