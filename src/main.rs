@@ -38,6 +38,12 @@ enum Accidental {
     Flat,
 }
 
+#[derive(Debug, PartialEq)]
+struct LineError {
+    line: usize,
+    message: String,
+}
+
 fn parse_pitch(input: &str) -> Option<Pitch> {
     let mut it = input.chars();
 
@@ -76,7 +82,7 @@ fn parse_pitch(input: &str) -> Option<Pitch> {
     })
 }
 
-fn parse(line: &str) -> Result<Note, String> {
+fn parse_note(line: &str) -> Result<Note, String> {
     let mut split = line.split_whitespace();
 
     let beat: f64 = split
@@ -128,6 +134,31 @@ fn parse(line: &str) -> Result<Note, String> {
     })
 }
 
+fn parse_lines(input: &str) -> Result<Vec<Note>, Vec<LineError>> {
+    let mut errors = Vec::new();
+    let mut notes = Vec::with_capacity(input.lines().count());
+
+    let mut i = 1;
+    for line in input.lines() {
+        if !line.trim().is_empty() {
+            match parse_note(line) {
+                Ok(note) => notes.push(note),
+                Err(error) => errors.push(LineError {
+                    line: i,
+                    message: error,
+                }),
+            }
+        }
+        i += 1;
+    }
+
+    if !errors.is_empty() {
+        Err(errors)
+    } else {
+        Ok(notes)
+    }
+}
+
 fn main() {
     println!("Hello, world!");
 }
@@ -160,7 +191,7 @@ mod tests {
 
     #[test]
     fn parse_line_full() {
-        let result = parse("0 1 E4 R 3");
+        let result = parse_note("0 1 E4 R 3");
         let expected = make_note(0.0, 1.0, Letter::E, Accidental::Natural, 4, Hand::Right, 3);
 
         assert_eq!(result, Ok(expected));
@@ -168,7 +199,7 @@ mod tests {
 
     #[test]
     fn parse_line_two() {
-        let result = parse("8 4 C3 L 5");
+        let result = parse_note("8 4 C3 L 5");
         let expected = make_note(8.0, 4.0, Letter::C, Accidental::Natural, 3, Hand::Left, 5);
 
         assert_eq!(result, Ok(expected));
@@ -176,7 +207,7 @@ mod tests {
 
     #[test]
     fn parse_two_digit_beat() {
-        let result = parse("12 2 C4 R 1");
+        let result = parse_note("12 2 C4 R 1");
         let expected = make_note(12.0, 2.0, Letter::C, Accidental::Natural, 4, Hand::Right, 1);
 
         assert_eq!(result, Ok(expected));
@@ -184,7 +215,7 @@ mod tests {
 
     #[test]
     fn parse_fractions() {
-        let result = parse("2.5 0.5 D4 R 2");
+        let result = parse_note("2.5 0.5 D4 R 2");
         let expected = make_note(2.5, 0.5, Letter::D, Accidental::Natural, 4, Hand::Right, 2);
 
         assert_eq!(result, Ok(expected));
@@ -192,7 +223,7 @@ mod tests {
 
     #[test]
     fn parse_sharp() {
-        let result = parse("3 1 F#4 R 4");
+        let result = parse_note("3 1 F#4 R 4");
         let expected = make_note(3.0, 1.0, Letter::F, Accidental::Sharp, 4, Hand::Right, 4);
 
         assert_eq!(result, Ok(expected));
@@ -200,7 +231,7 @@ mod tests {
 
     #[test]
     fn parse_flat() {
-        let result = parse("3 1 Bb3 L 2");
+        let result = parse_note("3 1 Bb3 L 2");
         let expected = make_note(3.0, 1.0, Letter::B, Accidental::Flat, 3, Hand::Left, 2);
 
         assert_eq!(result, Ok(expected));
@@ -208,7 +239,7 @@ mod tests {
 
     #[test]
     fn parse_lowest_key() {
-        let result = parse("0 1 A0 L 5");
+        let result = parse_note("0 1 A0 L 5");
         let expected = make_note(0.0, 1.0, Letter::A, Accidental::Natural, 0, Hand::Left, 5);
 
         assert_eq!(result, Ok(expected));
@@ -216,7 +247,7 @@ mod tests {
 
     #[test]
     fn parse_highest_key() {
-        let result = parse("0 1 C8 R 5");
+        let result = parse_note("0 1 C8 R 5");
         let expected = make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5);
 
         assert_eq!(result, Ok(expected));
@@ -224,7 +255,7 @@ mod tests {
 
     #[test]
     fn parse_extra_spaces() {
-        let result = parse("  0   1  E4  R  3  ");
+        let result = parse_note("  0   1  E4  R  3  ");
         let expected = make_note(0.0, 1.0, Letter::E, Accidental::Natural, 4, Hand::Right, 3);
 
         assert_eq!(result, Ok(expected));
@@ -232,7 +263,7 @@ mod tests {
 
     #[test]
     fn parse_tabs() {
-        let result = parse("0\t1\tE4\tR\t3");
+        let result = parse_note("0\t1\tE4\tR\t3");
         let expected = make_note(0.0, 1.0, Letter::E, Accidental::Natural, 4, Hand::Right, 3);
 
         assert_eq!(result, Ok(expected));
@@ -240,7 +271,7 @@ mod tests {
 
     fn assert_all_rejected(inputs: &[&str]) {
         for input in inputs {
-            assert!(parse(input).is_err(), "should be rejected: {input:?}");
+            assert!(parse_note(input).is_err(), "should be rejected: {input:?}");
         }
     }
 
