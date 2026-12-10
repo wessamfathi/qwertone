@@ -298,7 +298,7 @@ fn parse_time(time: Option<&str>) -> Result<TimeSignature, String> {
 }
 
 fn main() {
-    let lines = include_str!("../pieces/notes.txt");
+    let lines = include_str!("../pieces/ode_to_joy.txt");
 
     let result = parse_piece(lines);
 
