@@ -120,6 +120,10 @@ fn parse_note(line: &str) -> Result<Note, String> {
     let str_pitch = split.next().ok_or("Missing pitch")?;
     let pitch = parse_pitch(str_pitch).ok_or("Invalid pitch")?;
 
+    if !(21..=108).contains(&pitch_to_key_number(&pitch)) {
+        return Err("Pitch outside piano range".to_string());
+    }
+
     let hand = match split.next().ok_or("Missing hand")? {
         "L" => Hand::Left,
         "R" => Hand::Right,
@@ -295,6 +299,26 @@ fn parse_time(time: Option<&str>) -> Result<TimeSignature, String> {
         top: time_top,
         bottom: time_bottom,
     })
+}
+
+fn pitch_to_key_number(pitch: &Pitch) -> u8 {
+    let mut key = match pitch.letter {
+        Letter::C => 0,
+        Letter::D => 2,
+        Letter::E => 4,
+        Letter::F => 5,
+        Letter::G => 7,
+        Letter::A => 9,
+        Letter::B => 11,
+    };
+
+    key += 12 * (pitch.octave + 1);
+
+    match pitch.accidental {
+        Accidental::Flat => key - 1,
+        Accidental::Natural => key,
+        Accidental::Sharp => key + 1,
+    }
 }
 
 fn main() {
