@@ -496,22 +496,32 @@ mod tests {
 
     #[test]
     fn parse_two_lines() {
-        let result = parse_lines("0 1 C8 R 5\n1 2 A#4 L 4");
-        let expected = vec![
-            make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5),
-            make_note(1.0, 2.0, Letter::A, Accidental::Sharp, 4, Hand::Left, 4),
-        ];
+        let result = parse_piece("title title\ntime 4/4\ntempo 2\n0 1 C8 R 5\n1 2 A#4 L 4");
+        let expected = Piece {
+            title: "title".to_string(),
+            time: TimeSignature { top: 4, bottom: 4 },
+            tempo: 2.0,
+            notes: vec![
+                make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5),
+                make_note(1.0, 2.0, Letter::A, Accidental::Sharp, 4, Hand::Left, 4),
+            ],
+        };
 
         assert_eq!(result, Ok(expected));
     }
 
     #[test]
     fn parse_skips_empty_line() {
-        let result = parse_lines("0 1 C8 R 5\n\n1 2 A#4 L 4");
-        let expected = vec![
-            make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5),
-            make_note(1.0, 2.0, Letter::A, Accidental::Sharp, 4, Hand::Left, 4),
-        ];
+        let result = parse_piece("title title\ntime 4/4\ntempo 2\n0 1 C8 R 5\n\n1 2 A#4 L 4");
+        let expected = Piece {
+            title: "title".to_string(),
+            time: TimeSignature { top: 4, bottom: 4 },
+            tempo: 2.0,
+            notes: vec![
+                make_note(0.0, 1.0, Letter::C, Accidental::Natural, 8, Hand::Right, 5),
+                make_note(1.0, 2.0, Letter::A, Accidental::Sharp, 4, Hand::Left, 4),
+            ],
+        };
 
         assert_eq!(result, Ok(expected));
     }
@@ -519,15 +529,17 @@ mod tests {
     #[test]
     fn reject_bad_line() {
         assert_eq!(
-            parse_lines("\n0 1 C8 R 5\n1 2 A#4 L 4\nA2").unwrap_err()[0].line,
-            4
+            parse_piece("title title\ntime 4/4\ntempo 2\n\n0 1 C8 R 5\n1 2 A#4 L 4\nA2")
+                .unwrap_err()[0]
+                .line,
+            7
         );
     }
 
     #[test]
     fn reject_two_lines() {
         assert_eq!(
-            parse_lines("\n0 1 C8 R 5\n1 2 A#S4 L 4\nA2")
+            parse_piece("title title\ntime 4/4\ntempo 2\n\n0 1 C8 R 5\n1 2 A#S4 L 4\nA2")
                 .unwrap_err()
                 .len(),
             2
