@@ -791,4 +791,32 @@ mod tests {
             4
         );
     }
+
+    // ---- Built-in pieces ----
+
+    #[test]
+    fn parse_ode_to_joy() {
+        let piece = parse_piece(include_str!("../pieces/ode_to_joy.txt")).unwrap();
+
+        assert_eq!(piece.title, "Ode to Joy");
+        assert_eq!(piece.tempo, 100.0);
+        assert_eq!(piece.time, TimeSignature { top: 4, bottom: 4 });
+        assert_eq!(piece.notes.len(), 62);
+
+        // The melody is one note at a time, so each note must start exactly
+        // where the one before it ends. This catches a mistyped beat or length.
+        let mut expected_beat = 0.0;
+        for (i, note) in piece.notes.iter().enumerate() {
+            assert_eq!(
+                note.beat,
+                expected_beat,
+                "note {} starts late or early",
+                i + 1
+            );
+            expected_beat = note.beat + note.length;
+        }
+
+        // 16 bars of 4 beats.
+        assert_eq!(expected_beat, 64.0);
+    }
 }
