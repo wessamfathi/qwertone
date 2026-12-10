@@ -44,6 +44,20 @@ struct LineError {
     message: String,
 }
 
+#[derive(Debug, PartialEq)]
+struct TimeSignature {
+    top: u8,
+    bottom: u8, // can only be 1, 2, 4, 8, or 16
+}
+
+#[derive(Debug, PartialEq)]
+struct Piece {
+    title: String,
+    tempo: f64,
+    time: TimeSignature,
+    notes: Vec<Note>,
+}
+
 fn parse_pitch(input: &str) -> Option<Pitch> {
     let mut it = input.chars();
 
@@ -134,36 +148,162 @@ fn parse_note(line: &str) -> Result<Note, String> {
     })
 }
 
-fn parse_lines(input: &str) -> Result<Vec<Note>, Vec<LineError>> {
+fn parse_piece(input: &str) -> Result<Piece, Vec<LineError>> {
     let mut errors = Vec::new();
     let mut notes = Vec::with_capacity(input.lines().count());
+    let mut title = None;
+    let mut tempo = None;
+    let mut time = None;
 
     for (i, line) in input.lines().enumerate() {
-        if !line.trim().is_empty() {
-            match parse_note(line) {
-                Ok(note) => notes.push(note),
-                Err(error) => errors.push(LineError {
-                    line: i + 1,
-                    message: error,
-                }),
+        let line = line.trim();
+
+        if !line.is_empty() {
+            let mut split = line.split_whitespace();
+
+            match split.next().unwrap() {
+                "title" => {
+                    title = match line.strip_prefix("title").unwrap().trim() {
+                        "" => {
+                            errors.push(LineError {
+                                line: i + 1,
+                                message: "Missing title".to_string(),
+                            });
+                            None
+                        }
+                        t => Some(t.to_string()),
+                    };
+                }
+                "tempo" => match parse_tempo(split.next()) {
+                    Ok(tempo_result) => {
+                        if split.next().is_some() {
+                            errors.push(LineError {
+                                line: i + 1,
+                                message: "Too many inputs for tempo".to_string(),
+                            });
+                        } else {
+                            tempo = Some(tempo_result);
+                        }
+                    }
+                    Err(error) => errors.push(LineError {
+                        line: i + 1,
+                        message: error,
+                    }),
+                },
+                "time" => match parse_time(split.next()) {
+                    Ok(time_result) => {
+                        if split.next().is_some() {
+                            errors.push(LineError {
+                                line: i + 1,
+                                message: "Too many inputs for time".to_string(),
+                            });
+                        } else {
+                            time = Some(time_result)
+                        }
+                    }
+                    Err(error) => errors.push(LineError {
+                        line: i + 1,
+                        message: error,
+                    }),
+                },
+                _ => match parse_note(line) {
+                    Ok(note) => notes.push(note),
+                    Err(error) => errors.push(LineError {
+                        line: i + 1,
+                        message: error,
+                    }),
+                },
             }
         }
+    }
+
+    if title.is_none() {
+        errors.push(LineError {
+            line: 0,
+            message: "No title found".to_string(),
+        });
+    }
+
+    if tempo.is_none() {
+        errors.push(LineError {
+            line: 0,
+            message: "No tempo found".to_string(),
+        });
+    }
+
+    if time.is_none() {
+        errors.push(LineError {
+            line: 0,
+            message: "No time found".to_string(),
+        });
     }
 
     if !errors.is_empty() {
         Err(errors)
     } else {
-        Ok(notes)
+        Ok(Piece {
+            title: title.unwrap(),
+            tempo: tempo.unwrap(),
+            time: time.unwrap(),
+            notes,
+        })
     }
+}
+
+fn parse_tempo(tempo: Option<&str>) -> Result<f64, String> {
+    let tempo: f64 = tempo
+        .ok_or("Missing tempo")?
+        .parse()
+        .ok()
+        .ok_or("Invalid tempo")?;
+
+    if tempo <= 0.0 || !tempo.is_finite() {
+        return Err("Invalid tempo, should be positive and non-nan or inf".to_string());
+    }
+
+    Ok(tempo)
+}
+
+fn parse_time(time: Option<&str>) -> Result<TimeSignature, String> {
+    let mut split = time.ok_or("Missing time")?.split('/');
+
+    let time_top = split.next().unwrap().parse().ok().ok_or("Invalid Top")?;
+
+    if time_top == 0 {
+        return Err("Invalid Top, should be non-zero".to_string());
+    }
+
+    let time_bottom: u8 = split
+        .next()
+        .ok_or("Missing Bottom")?
+        .parse()
+        .ok()
+        .ok_or("Invalid Bottom")?;
+
+    if split.next().is_some() {
+        return Err("Invalid time format, must be only x/y".to_string());
+    }
+
+    match time_bottom {
+        1 | 2 | 4 | 8 | 16 => (),
+        _ => {
+            return Err("Invalid Bottom, must only be 1, 2, 4, 8, or 16".to_string());
+        }
+    };
+
+    Ok(TimeSignature {
+        top: time_top,
+        bottom: time_bottom,
+    })
 }
 
 fn main() {
     let lines = include_str!("../pieces/notes.txt");
 
-    let result = parse_lines(lines);
+    let result = parse_piece(lines);
 
     match result {
-        Ok(notes) => println!("Successfully parsed {} lines", notes.len()),
+        Ok(piece) => println!("Successfully parsed {} lines", piece.notes.len()),
         Err(errors) => {
             println!("Failed due to {} line(s) with errors", errors.len());
             for (i, e) in errors.iter().enumerate() {
