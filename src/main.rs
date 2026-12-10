@@ -481,6 +481,7 @@ mod tests {
     fn reject_bad_pitch() {
         assert_all_rejected(&[
             "0 1 H4 R 3",
+            "0 1 E9 R 3",
             "0 1 E R 3",
             "0 1 E44 R 3",
             "0 1 E4x R 3",
@@ -497,9 +498,21 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs the pitch-to-key-number conversion from step 3"]
     fn reject_pitch_outside_piano() {
-        assert_all_rejected(&["0 1 E9 R 3", "0 1 G#0 L 5"]);
+        assert_all_rejected(&[
+            "0 1 G#0 L 5", // key 20, one below the bottom key
+            "0 1 Ab0 L 5", // key 20, spelled with a flat
+            "0 1 C#8 R 3", // key 109, one above the top key
+            "0 1 B8 R 3",  // key 119
+        ]);
+    }
+
+    #[test]
+    fn parse_pitch_at_piano_edges() {
+        // A0 is key 21 and C8 is key 108: the first and last keys of a piano.
+        for input in ["0 1 A0 L 5", "0 1 C8 R 5"] {
+            assert!(parse_note(input).is_ok(), "should be accepted: {input:?}");
+        }
     }
 
     #[test]
@@ -842,5 +855,106 @@ mod tests {
 
         // 16 bars of 4 beats.
         assert_eq!(expected_beat, 64.0);
+    }
+
+    // ---- Piano keys ----
+
+    #[test]
+    fn anchor_keys_to_number() {
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::C,
+                accidental: Accidental::Natural,
+                octave: 4
+            }),
+            60
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::A,
+                accidental: Accidental::Natural,
+                octave: 4
+            }),
+            69
+        );
+    }
+
+    #[test]
+    fn edge_keys_to_number() {
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::A,
+                accidental: Accidental::Natural,
+                octave: 0
+            }),
+            21
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::C,
+                accidental: Accidental::Natural,
+                octave: 8
+            }),
+            108
+        );
+    }
+
+    #[test]
+    fn accidentals_keys_to_number() {
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::C,
+                accidental: Accidental::Sharp,
+                octave: 4
+            }),
+            61
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::D,
+                accidental: Accidental::Flat,
+                octave: 4
+            }),
+            61
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::E,
+                accidental: Accidental::Sharp,
+                octave: 4
+            }),
+            65
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::F,
+                accidental: Accidental::Natural,
+                octave: 4
+            }),
+            65
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::C,
+                accidental: Accidental::Flat,
+                octave: 4
+            }),
+            59
+        );
+
+        assert_eq!(
+            pitch_to_key_number(&Pitch {
+                letter: Letter::B,
+                accidental: Accidental::Natural,
+                octave: 3
+            }),
+            59
+        );
     }
 }
