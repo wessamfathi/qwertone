@@ -848,7 +848,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "repeated header fields are not rejected yet"]
     fn reject_repeated_header_field() {
         let inputs = [
             "title Ode to Joy\ntitle Again\ntempo 100\ntime 4/4",
@@ -856,13 +855,14 @@ mod tests {
             "title Ode to Joy\ntime 4/4\ntime 3/4\ntempo 100",
         ];
 
-        for input in inputs {
-            assert_eq!(first_error_line(input), 3, "input: {input:?}");
+        let lines = [2, 3, 3];
+
+        for (i, input) in inputs.iter().enumerate() {
+            assert_eq!(first_error_line(input), lines[i], "input: {input:?}");
         }
     }
 
     #[test]
-    #[ignore = "a header line after the first note is not rejected yet"]
     fn reject_header_after_note() {
         assert_eq!(
             first_error_line("title Ode to Joy\ntempo 100\n0 1 E4 R 3\ntime 4/4"),
