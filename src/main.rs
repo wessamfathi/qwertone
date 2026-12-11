@@ -161,55 +161,96 @@ fn parse_piece(input: &str) -> Result<Piece, Vec<LineError>> {
 
     for (i, line) in input.lines().enumerate() {
         let line = line.trim();
+        let line_number = i + 1;
 
         if !line.is_empty() {
             let mut split = line.split_whitespace();
 
             match split.next().unwrap() {
                 "title" => {
-                    title = match line.strip_prefix("title").unwrap().trim() {
-                        "" => {
-                            errors.push(LineError {
-                                line: i + 1,
-                                message: "Missing title".to_string(),
-                            });
-                            None
-                        }
-                        t => Some(t.to_string()),
-                    };
+                    if !notes.is_empty() {
+                        errors.push(LineError {
+                            line: line_number,
+                            message: "Title must exist before any notes".to_string(),
+                        });
+                    } else if title.is_some() {
+                        errors.push(LineError {
+                            line: line_number,
+                            message: "Duplicate title".to_string(),
+                        });
+                    } else {
+                        title = match line.strip_prefix("title").unwrap().trim() {
+                            "" => {
+                                errors.push(LineError {
+                                    line: line_number,
+                                    message: "Missing title".to_string(),
+                                });
+                                None
+                            }
+                            t => Some(t.to_string()),
+                        };
+                    }
                 }
-                "tempo" => match parse_tempo(split.next()) {
-                    Ok(tempo_result) => {
-                        if split.next().is_some() {
-                            errors.push(LineError {
-                                line: i + 1,
-                                message: "Too many inputs for tempo".to_string(),
-                            });
-                        } else {
-                            tempo = Some(tempo_result);
+                "tempo" => {
+                    if !notes.is_empty() {
+                        errors.push(LineError {
+                            line: line_number,
+                            message: "Tempo must exist before any notes".to_string(),
+                        });
+                    } else if tempo.is_some() {
+                        errors.push(LineError {
+                            line: line_number,
+                            message: "Duplicate tempo".to_string(),
+                        });
+                    } else {
+                        match parse_tempo(split.next()) {
+                            Ok(tempo_result) => {
+                                if split.next().is_some() {
+                                    errors.push(LineError {
+                                        line: i + 1,
+                                        message: "Too many inputs for tempo".to_string(),
+                                    });
+                                } else {
+                                    tempo = Some(tempo_result);
+                                }
+                            }
+                            Err(error) => errors.push(LineError {
+                                line: line_number,
+                                message: error,
+                            }),
                         }
                     }
-                    Err(error) => errors.push(LineError {
-                        line: i + 1,
-                        message: error,
-                    }),
-                },
-                "time" => match parse_time(split.next()) {
-                    Ok(time_result) => {
-                        if split.next().is_some() {
-                            errors.push(LineError {
-                                line: i + 1,
-                                message: "Too many inputs for time".to_string(),
-                            });
-                        } else {
-                            time = Some(time_result)
-                        }
+                }
+                "time" => {
+                    if !notes.is_empty() {
+                        errors.push(LineError {
+                            line: line_number,
+                            message: "Time must exist before any notes".to_string(),
+                        });
+                    } else if time.is_some() {
+                        errors.push(LineError {
+                            line: line_number,
+                            message: "Duplicate time".to_string(),
+                        });
+                    } else {
+                        match parse_time(split.next()) {
+                            Ok(time_result) => {
+                                if split.next().is_some() {
+                                    errors.push(LineError {
+                                        line: line_number,
+                                        message: "Too many inputs for time".to_string(),
+                                    });
+                                } else {
+                                    time = Some(time_result)
+                                }
+                            }
+                            Err(error) => errors.push(LineError {
+                                line: line_number,
+                                message: error,
+                            }),
+                        };
                     }
-                    Err(error) => errors.push(LineError {
-                        line: i + 1,
-                        message: error,
-                    }),
-                },
+                }
                 _ => match parse_note(line) {
                     Ok(note) => notes.push(note),
                     Err(error) => errors.push(LineError {
