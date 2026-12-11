@@ -254,7 +254,7 @@ fn parse_piece(input: &str) -> Result<Piece, Vec<LineError>> {
                 _ => match parse_note(line) {
                     Ok(note) => notes.push(note),
                     Err(error) => errors.push(LineError {
-                        line: i + 1,
+                        line: line_number,
                         message: error,
                     }),
                 },
