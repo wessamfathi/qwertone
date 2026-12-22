@@ -154,7 +154,7 @@ fn parse_note(line: &str) -> Result<Note, String> {
 
 pub fn parse_piece(input: &str) -> Result<Piece, Vec<LineError>> {
     let mut errors = Vec::new();
-    let mut notes = Vec::with_capacity(input.lines().count());
+    let mut notes: Vec<Note> = Vec::with_capacity(input.lines().count());
     let mut title = None;
     let mut tempo = None;
     let mut time = None;
@@ -207,7 +207,7 @@ pub fn parse_piece(input: &str) -> Result<Piece, Vec<LineError>> {
                             Ok(tempo_result) => {
                                 if split.next().is_some() {
                                     errors.push(LineError {
-                                        line: i + 1,
+                                        line: line_number,
                                         message: "Too many inputs for tempo".to_string(),
                                     });
                                 } else {
@@ -252,7 +252,16 @@ pub fn parse_piece(input: &str) -> Result<Piece, Vec<LineError>> {
                     }
                 }
                 _ => match parse_note(line) {
-                    Ok(note) => notes.push(note),
+                    Ok(note) => {
+                        if notes.last().is_none_or(|last| last.beat <= note.beat) {
+                            notes.push(note);
+                        } else {
+                            errors.push(LineError {
+                                line: line_number,
+                                message: "Notes are out of beat order".to_string(),
+                            });
+                        }
+                    }
                     Err(error) => errors.push(LineError {
                         line: line_number,
                         message: error,
@@ -844,6 +853,34 @@ mod tests {
         assert_eq!(
             first_error_line("title Ode to Joy\ntempo 100\n0 1 E4 R 3\ntime 4/4"),
             4
+        );
+    }
+
+    // ---- Beat order ----
+
+    #[test]
+    fn reject_notes_out_of_beat_order() {
+        // The blank line makes the file's line number differ from the note's position.
+        let errors = parse_piece(
+            "title Ode to Joy\ntempo 100\ntime 4/4\n\n0 1 E4 R 3\n2 1 F4 R 4\n1 1 G4 R 5",
+        )
+        .unwrap_err();
+
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].line, 7);
+    }
+
+    #[test]
+    fn parse_notes_on_same_beat() {
+        let piece =
+            parse_piece("title Ode to Joy\ntempo 100\ntime 4/4\n0 1 E4 R 3\n0 1 C3 L 5").unwrap();
+
+        assert_eq!(
+            piece.notes,
+            vec![
+                make_note(0.0, 1.0, Letter::E, Accidental::Natural, 4, Hand::Right, 3),
+                make_note(0.0, 1.0, Letter::C, Accidental::Natural, 3, Hand::Left, 5),
+            ]
         );
     }
 
