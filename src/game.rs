@@ -1,0 +1,78 @@
+use crate::parsing::*;
+
+fn split_notes(piece: &Piece) -> [Vec<Note>; 10] {
+    let mut finger_notes: [Vec<Note>; 10] = Default::default();
+
+    for note in &piece.notes {
+        let delta = match note.hand {
+            Hand::Right => 0,
+            Hand::Left => 5,
+        };
+
+        finger_notes[(delta + note.finger - 1) as usize].push(*note);
+    }
+
+    finger_notes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn piece_with_notes(notes: &str) -> Piece {
+        parse_piece(&format!("title Test\ntempo 100\ntime 4/4\n{notes}")).unwrap()
+    }
+
+    #[test]
+    fn split_keeps_all_notes_of_a_finger_in_order() {
+        // Another finger plays in between, so the two notes are not neighbours.
+        let piece = piece_with_notes("0 1 E4 R 3\n1 1 F4 R 4\n2 1 G4 R 3");
+        let fingers = split_notes(&piece);
+
+        assert_eq!(fingers[2], vec![piece.notes[0], piece.notes[2]]);
+        assert_eq!(fingers[3], vec![piece.notes[1]]);
+    }
+
+    #[test]
+    fn split_gives_each_finger_its_own_slot() {
+        // Right hand is 0-4 and left hand is 5-9, both from thumb to pinky.
+        let cases = [
+            ("R 1", 0),
+            ("R 2", 1),
+            ("R 3", 2),
+            ("R 4", 3),
+            ("R 5", 4),
+            ("L 1", 5),
+            ("L 2", 6),
+            ("L 3", 7),
+            ("L 4", 8),
+            ("L 5", 9),
+        ];
+
+        for (finger, slot) in cases {
+            let piece = piece_with_notes(&format!("0 1 C4 {finger}"));
+            let fingers = split_notes(&piece);
+
+            for (i, notes) in fingers.iter().enumerate() {
+                let expected = if i == slot { 1 } else { 0 };
+                assert_eq!(notes.len(), expected, "finger: {finger}, slot: {i}");
+            }
+        }
+    }
+
+    #[test]
+    fn split_piece_without_notes() {
+        let fingers = split_notes(&piece_with_notes(""));
+
+        assert!(fingers.iter().all(|notes| notes.is_empty()));
+    }
+
+    #[test]
+    fn split_ode_to_joy_keeps_every_note() {
+        let piece = parse_piece(include_str!("../pieces/ode_to_joy.txt")).unwrap();
+        let fingers = split_notes(&piece);
+
+        let total: usize = fingers.iter().map(|notes| notes.len()).sum();
+        assert_eq!(total, 62);
+    }
+}

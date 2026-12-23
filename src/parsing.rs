@@ -1,26 +1,26 @@
-#[derive(Debug, PartialEq)]
-enum Hand {
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Hand {
     Right,
     Left,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]
 pub struct Note {
     beat: f64,
     length: f64,
     pitch: Pitch,
-    hand: Hand,
-    finger: u8,
+    pub hand: Hand,
+    pub finger: u8,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]
 struct Pitch {
     letter: Letter,
     accidental: Accidental,
     octave: u8,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]
 enum Letter {
     A,
     B,
@@ -31,7 +31,7 @@ enum Letter {
     G,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]
 enum Accidental {
     Natural,
     Sharp,
