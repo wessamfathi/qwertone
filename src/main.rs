@@ -5,9 +5,12 @@ mod parsing;
 use game::Fingers;
 use parsing::*;
 use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
+use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
+
+use crate::input::key_to_finger;
 
 struct App {
     window: Option<Window>,
@@ -46,6 +49,24 @@ impl ApplicationHandler for App {
             WindowEvent::RedrawRequested => {
                 self.window.as_ref().unwrap().request_redraw();
             }
+            WindowEvent::KeyboardInput { event, .. } => {
+                if let PhysicalKey::Code(key) = event.physical_key
+                    && let Some(finger) = key_to_finger(key)
+                {
+                    let result = match event.state {
+                        ElementState::Pressed => self.fingers.press(finger),
+                        ElementState::Released => self.fingers.release(finger),
+                    };
+                    if let Some(piano_key) = result {
+                        println!("Key: {piano_key} was {:?}", event.state);
+                    }
+                }
+            }
+            WindowEvent::Focused(false) => {
+                for finger in 0..=9 {
+                    println!("Focus lost, release: {:?}", self.fingers.release(finger));
+                }
+            }
             _ => (),
         }
     }
@@ -61,8 +82,6 @@ fn main() {
             println!("Successfully parsed {} lines", piece.notes.len());
 
             let event_loop = EventLoop::new().unwrap();
-
-            // Poll for continuous updates (ideal for games)
             event_loop.set_control_flow(ControlFlow::Wait);
 
             let mut app = App::new(&piece);
