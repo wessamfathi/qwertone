@@ -1,3 +1,4 @@
+mod audio;
 mod game;
 mod input;
 mod parsing;
@@ -10,6 +11,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
 
+use crate::audio::init_audio;
 use crate::input::key_to_finger;
 
 struct App {
@@ -86,6 +88,7 @@ fn main() {
             let event_loop = EventLoop::new().unwrap();
             event_loop.set_control_flow(ControlFlow::Wait);
 
+            let _stream = init_audio();
             let mut app = App::new(&piece);
             event_loop.run_app(&mut app).unwrap();
         }
