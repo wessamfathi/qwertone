@@ -64,7 +64,9 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Focused(false) => {
                 for finger in 0..=9 {
-                    println!("Focus lost, release: {:?}", self.fingers.release(finger));
+                    if let Some(piano_key) = self.fingers.release(finger) {
+                        println!("Focus lost, releasing: {:?}", piano_key);
+                    }
                 }
             }
             _ => (),
