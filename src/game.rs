@@ -149,4 +149,87 @@ mod tests {
             assert_eq!(fingers.get_piano_key(finger), None, "finger: {finger}");
         }
     }
+
+    // Right middle (slot 2) plays E4, key 64, then G4, key 67.
+    fn fingers_with_two_notes() -> Fingers {
+        Fingers::new(&piece_with_notes("0 1 E4 R 3\n1 1 G4 R 3"))
+    }
+
+    #[test]
+    fn press_then_release_gives_same_key() {
+        let mut fingers = fingers_with_two_notes();
+
+        assert_eq!(fingers.press(2), Some(64));
+        assert_eq!(fingers.release(2), Some(64));
+    }
+
+    #[test]
+    fn repeated_press_is_ignored() {
+        let mut fingers = fingers_with_two_notes();
+
+        fingers.press(2);
+
+        assert_eq!(fingers.press(2), None);
+        assert_eq!(fingers.press(2), None);
+        assert_eq!(fingers.release(2), Some(64));
+    }
+
+    #[test]
+    fn release_stops_pressed_key_after_finger_moved() {
+        let mut fingers = fingers_with_two_notes();
+
+        fingers.press(2);
+        fingers.finished_notes[2] = 1;
+
+        // The keyboard still repeats the held key, which must not replace E4 with G4.
+        assert_eq!(fingers.press(2), None);
+        assert_eq!(fingers.release(2), Some(64));
+        assert_eq!(fingers.press(2), Some(67));
+    }
+
+    #[test]
+    fn release_without_press_does_nothing() {
+        let mut fingers = fingers_with_two_notes();
+
+        assert_eq!(fingers.release(2), None);
+    }
+
+    #[test]
+    fn second_release_does_nothing() {
+        let mut fingers = fingers_with_two_notes();
+
+        fingers.press(2);
+        fingers.release(2);
+
+        assert_eq!(fingers.release(2), None);
+    }
+
+    #[test]
+    fn press_works_again_after_release() {
+        let mut fingers = fingers_with_two_notes();
+
+        fingers.press(2);
+        fingers.release(2);
+
+        assert_eq!(fingers.press(2), Some(64));
+    }
+
+    #[test]
+    fn unused_finger_plays_nothing() {
+        let mut fingers = fingers_with_two_notes();
+
+        assert_eq!(fingers.press(0), None);
+        assert_eq!(fingers.release(0), None);
+    }
+
+    #[test]
+    fn fingers_are_held_separately() {
+        let mut fingers = Fingers::new(&piece_with_notes("0 1 E4 R 3\n0 1 C3 L 5"));
+
+        assert_eq!(fingers.press(2), Some(64));
+        assert_eq!(fingers.press(9), Some(48));
+        assert_eq!(fingers.release(2), Some(64));
+        assert_eq!(fingers.press(9), None);
+        assert_eq!(fingers.release(9), Some(48));
+    }
 }
