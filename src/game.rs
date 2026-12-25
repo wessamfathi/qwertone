@@ -97,4 +97,41 @@ mod tests {
         let total: usize = fingers.iter().map(|notes| notes.len()).sum();
         assert_eq!(total, 62);
     }
+
+    #[test]
+    fn piano_key_follows_finished_notes() {
+        let piece = piece_with_notes("0 1 E4 R 3\n1 1 G4 R 3");
+        let mut fingers = FingerMap::new(&piece);
+
+        // E4 is key 64 and G4 is key 67. With no notes left, the finger stays on its last key.
+        for (finished, key) in [(0, 64), (1, 67), (2, 67)] {
+            fingers.finished_notes[2] = finished;
+            assert_eq!(
+                fingers.get_piano_key(2),
+                Some(key),
+                "finished notes: {finished}"
+            );
+        }
+    }
+
+    #[test]
+    fn piano_key_is_separate_for_each_finger() {
+        let piece = piece_with_notes("0 1 C4 R 1\n0 1 C3 L 5\n1 1 D4 R 1\n1 1 D3 L 5");
+        let mut fingers = FingerMap::new(&piece);
+
+        // Only the right thumb moves on, so the left pinky must stay on C3.
+        fingers.finished_notes[0] = 1;
+
+        assert_eq!(fingers.get_piano_key(0), Some(62));
+        assert_eq!(fingers.get_piano_key(9), Some(48));
+    }
+
+    #[test]
+    fn piano_key_of_unused_finger_is_none() {
+        let fingers = FingerMap::new(&piece_with_notes("0 1 E4 R 3"));
+
+        for finger in [0, 1, 3, 4, 5, 6, 7, 8, 9] {
+            assert_eq!(fingers.get_piano_key(finger), None, "finger: {finger}");
+        }
+    }
 }
