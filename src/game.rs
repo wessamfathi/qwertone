@@ -1,6 +1,6 @@
 use crate::parsing::*;
 
-struct Fingers {
+pub struct Fingers {
     finger_notes: [Vec<Note>; 10],
     finished_notes: [usize; 10],
     held_keys: [Option<u8>; 10],
@@ -15,7 +15,7 @@ impl Fingers {
             .map(|note| pitch_to_key_number(&note.pitch))
     }
 
-    fn new(piece: &Piece) -> Self {
+    pub fn new(piece: &Piece) -> Self {
         Self {
             finger_notes: split_notes(piece),
             finished_notes: [0; 10],
@@ -23,7 +23,7 @@ impl Fingers {
         }
     }
 
-    fn press(&mut self, finger: usize) -> Option<u8> {
+    pub fn press(&mut self, finger: usize) -> Option<u8> {
         if self.held_keys[finger].is_some() {
             return None;
         }
@@ -32,7 +32,7 @@ impl Fingers {
         self.held_keys[finger]
     }
 
-    fn release(&mut self, finger: usize) -> Option<u8> {
+    pub fn release(&mut self, finger: usize) -> Option<u8> {
         self.held_keys[finger].take()
     }
 }
