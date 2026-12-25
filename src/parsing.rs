@@ -8,13 +8,13 @@ pub enum Hand {
 pub struct Note {
     beat: f64,
     length: f64,
-    pitch: Pitch,
+    pub pitch: Pitch,
     pub hand: Hand,
     pub finger: u8,
 }
 
 #[derive(Debug, PartialEq, Clone, Copy)]
-struct Pitch {
+pub struct Pitch {
     letter: Letter,
     accidental: Accidental,
     octave: u8,
@@ -351,7 +351,7 @@ fn parse_time(time: Option<&str>) -> Result<TimeSignature, String> {
     })
 }
 
-fn pitch_to_key_number(pitch: &Pitch) -> u8 {
+pub fn pitch_to_key_number(pitch: &Pitch) -> u8 {
     let mut key = match pitch.letter {
         Letter::C => 0,
         Letter::D => 2,

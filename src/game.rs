@@ -1,5 +1,27 @@
 use crate::parsing::*;
 
+struct FingerMap {
+    finger_notes: [Vec<Note>; 10],
+    finished_notes: [usize; 10],
+}
+
+impl FingerMap {
+    fn get_piano_key(&self, finger: usize) -> Option<u8> {
+        let notes = &self.finger_notes[finger];
+        notes
+            .get(self.finished_notes[finger])
+            .or(notes.last())
+            .map(|note| pitch_to_key_number(&note.pitch))
+    }
+
+    fn new(piece: &Piece) -> Self {
+        Self {
+            finger_notes: split_notes(piece),
+            finished_notes: [0; 10],
+        }
+    }
+}
+
 fn split_notes(piece: &Piece) -> [Vec<Note>; 10] {
     let mut finger_notes: [Vec<Note>; 10] = Default::default();
 
