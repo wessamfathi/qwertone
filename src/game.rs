@@ -1,11 +1,12 @@
 use crate::parsing::*;
 
-struct FingerMap {
+struct Fingers {
     finger_notes: [Vec<Note>; 10],
     finished_notes: [usize; 10],
+    held_keys: [Option<u8>; 10],
 }
 
-impl FingerMap {
+impl Fingers {
     fn get_piano_key(&self, finger: usize) -> Option<u8> {
         let notes = &self.finger_notes[finger];
         notes
@@ -18,7 +19,21 @@ impl FingerMap {
         Self {
             finger_notes: split_notes(piece),
             finished_notes: [0; 10],
+            held_keys: [None; 10],
         }
+    }
+
+    fn press(&mut self, finger: usize) -> Option<u8> {
+        if self.held_keys[finger].is_some() {
+            return None;
+        }
+
+        self.held_keys[finger] = self.get_piano_key(finger);
+        self.held_keys[finger]
+    }
+
+    fn release(&mut self, finger: usize) -> Option<u8> {
+        self.held_keys[finger].take()
     }
 }
 
@@ -101,7 +116,7 @@ mod tests {
     #[test]
     fn piano_key_follows_finished_notes() {
         let piece = piece_with_notes("0 1 E4 R 3\n1 1 G4 R 3");
-        let mut fingers = FingerMap::new(&piece);
+        let mut fingers = Fingers::new(&piece);
 
         // E4 is key 64 and G4 is key 67. With no notes left, the finger stays on its last key.
         for (finished, key) in [(0, 64), (1, 67), (2, 67)] {
@@ -117,7 +132,7 @@ mod tests {
     #[test]
     fn piano_key_is_separate_for_each_finger() {
         let piece = piece_with_notes("0 1 C4 R 1\n0 1 C3 L 5\n1 1 D4 R 1\n1 1 D3 L 5");
-        let mut fingers = FingerMap::new(&piece);
+        let mut fingers = Fingers::new(&piece);
 
         // Only the right thumb moves on, so the left pinky must stay on C3.
         fingers.finished_notes[0] = 1;
@@ -128,7 +143,7 @@ mod tests {
 
     #[test]
     fn piano_key_of_unused_finger_is_none() {
-        let fingers = FingerMap::new(&piece_with_notes("0 1 E4 R 3"));
+        let fingers = Fingers::new(&piece_with_notes("0 1 E4 R 3"));
 
         for finger in [0, 1, 3, 4, 5, 6, 7, 8, 9] {
             assert_eq!(fingers.get_piano_key(finger), None, "finger: {finger}");
